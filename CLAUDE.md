@@ -89,9 +89,12 @@ the `scenario.<name>` field. Never share or split those files across features.
 
 ## Gherkin rules
 
-- Each scenario has exactly one `Given` step — no `Background`, no `And` chaining
-- Steps describe _intent_, not browser mechanics (e.g. "I submit the form", not "I click the submit button")
+- Only `Given`, `When`, `Then`. Never `And`, never `But`, never `Background`.
+- Each scenario has exactly one `Given`, and it comes first. After it, `When` and `Then` strictly alternate; stacked `Then`s are allowed only once, at the end.
+- Feature files state intent, not mechanics: no CSS selectors or URLs (unless the URL itself is the input under test).
 - Every feature file is tagged `@<featureName>` matching its file name
+
+**→ Full rules, the legal scenario shapes, and examples: [FEATURE_FILE_CONVENTIONS.md](FEATURE_FILE_CONVENTIONS.md). Read it before writing or changing any `.feature` file; where this summary and the doc differ, the doc wins.**
 
 ## Tags
 
@@ -112,7 +115,7 @@ Snapshots are OS-specific (filename includes `darwin`, `linux`, etc.). In CI, al
 
 ## Adding a new feature
 
-1. `features/<name>.feature` with `@<name>` tag
+1. `features/<name>.feature` with `@<name>` tag, written to [FEATURE_FILE_CONVENTIONS.md](FEATURE_FILE_CONVENTIONS.md)
 2. `dsl/<name>Dsl.ts` — plain class taking `BrowserDsl` (or abstract class extending it for exception features)
 3. Add field to `context/ScenarioContext.ts`
 4. Wire in `adapters/playwright/index.ts` (`createPlaywrightContext`)
