@@ -81,6 +81,7 @@ the `scenario.<name>` field. Never share or split those files across features.
   and expose `Promise<void>` methods. For data-driven features, return an observation plus the
   sentence describing it, and pass that sentence as the `expect` message.
 - **No fixed-delay waits.** `waitFor` a concrete signal with an upper-bound timeout.
+- **Every time value lives in `helpers/waitHelpers.ts`.** Pass `WAIT_MS` (or a named exception from that file) as every timeout; `playwright.config.ts` reads the same constants. Never a number literal or a local time constant.
 - **Every scenario passes a negative control** before it is done — see "Proving a scenario can
   fail" in the conventions doc.
 - Cross-step state is a private field on the DSL instance, never module scope.

@@ -161,6 +161,8 @@ Declarations only. It may also export supporting types (see `AxeViolation` in
 `@playwright/test`. Utility helpers may import the driver, but then only `adapters/` may import
 them.
 
+**`helpers/waitHelpers.ts`** imports nothing, and any file except a step may import it: DSLs, shared DSLs, helpers, adapters, and `playwright.config.ts`, which reads it for `timeout`, `actionTimeout`, `navigationTimeout` and `expect.timeout`. It is the only file `playwright.config.ts` imports from the suite. See [Infrastructure outside the triad](#infrastructure-outside-the-triad).
+
 **`dsl/shared/<domain>/*Dsl.ts`** follows the same rules as the feature DSL variant it mirrors —
 `BrowserDsl` and `by` for the standard shape, declarations only for the exception shape. It may also
 import another shared DSL. It may **never** import from `dsl/` root (a feature DSL), from `steps/`,
@@ -530,7 +532,7 @@ Rules for both sub-kinds:
   portability test in [Kind 2](#kind-2--shared-dsl-and-helpers). If only one feature could ever
   call it, keep it as a private DSL method.
 - **Never imported by a step.** A step calls a DSL method; the DSL calls the helper.
-- **Naming:** `helpers/<domain>Helpers.ts`, exporting named functions (not a class).
+- **Naming:** `helpers/<domain>Helpers.ts`, exporting named functions (not a class). The one exception is `helpers/waitHelpers.ts`, which exports only named time constants — see [Infrastructure outside the triad](#infrastructure-outside-the-triad).
 - **Stateless.** Anything that needs to remember something between calls is a DSL, not a helper —
   see [Where scenario state lives](#where-scenario-state-lives).
 
@@ -715,6 +717,7 @@ does not have to invent one:
 | An environment access gate every scenario must pass (e.g. a preview-deployment password or bypass token) | `adapters/playwright/<name>.ts`, called once from `fixtures.ts` |
 | Signing in, and replaying a captured session                            | `helpers/authHelpers.ts`, using `captureSession` / `restoreSession`   |
 | Preflight checks, data generators, validators for Examples tables       | `scripts/`, chained ahead of the run in `npm test`                    |
+| Every time value: wait limits, whole-scenario limits, measurement windows | `helpers/waitHelpers.ts` — no imports; `playwright.config.ts` imports it for `timeout`, `actionTimeout`, `navigationTimeout` and `expect.timeout` |
 
 Secrets in `config/` come from an untracked `.env`. A file that reads them must have no fallback
 value, so a missing secret fails loudly instead of silently testing as an anonymous user; and an
@@ -739,6 +742,7 @@ A green scenario only means something if it would have gone red. Before a scenar
 - **Never wait with a fixed delay.** Wait for a concrete signal that the app reached the state —
   an element appearing, an attribute settling — with a timeout that is only an upper bound. A
   sleep is either too short (flaky) or too long (slow), and hides what the test is waiting for.
+- **Every wait's upper bound is `WAIT_MS` from `helpers/waitHelpers.ts`.** A wait that needs a different bound gets its own named constant in that same file, with a comment saying why. Never pass a number literal as a timeout, and never define a time constant in any other file. Playwright's own waits (navigation, actions, retrying `expect`) read the same constants through `playwright.config.ts`, so changing a limit in one place changes it everywhere. There is deliberately no per-run environment override: a limit changes by a reviewed commit, so slowness gets reported instead of quietly absorbed.
 - **Check data rows against their source of truth.** When Examples rows name real application
   data (option labels, record names), validate them against the source the app itself reads before
   the browser starts, so a renamed or withdrawn value fails in seconds and names itself. Any such
@@ -967,6 +971,7 @@ payments UI changes, one file changes.
 | A helper only one feature could ever use                            | Fragments the feature's own vocabulary                                       | Keep it as a private DSL method                                           |
 | New primitive added to `BrowserDsl` for convenience                 | Forces every adapter to implement it                                         | Compose existing primitives in a helper; add a primitive only for a capability the contract lacks |
 | `sleep` / fixed-delay waits                                         | Flaky when too short, slow when too long, hides what is awaited              | `waitFor` a concrete app or DOM signal with an upper-bound timeout        |
+| A number literal, or a locally defined constant, passed as a timeout | The limit drifts: changing it in the config, or in one file, silently leaves the other copies behind | Import `WAIT_MS` or a named exception from `helpers/waitHelpers.ts` |
 
 ---
 
@@ -983,6 +988,7 @@ Before finishing any feature work, verify:
 - [ ] A standard DSL imports no driver code and contains no `expect`.
 - [ ] Selectors, URLs, and waits live in the DSL/adapter — never in the feature or step file.
 - [ ] Cross-step state is a private field on the DSL instance.
+- [ ] Every timeout is `WAIT_MS` or a named exception from `helpers/waitHelpers.ts` — no number literals, no local time constants.
 - [ ] App-wide interactions (`clickSave`, `selectFromDropdown`, `setDateInput`) are interaction helpers taking `BrowserDsl` — not new `BrowserDsl` primitives and not domain DSLs.
 - [ ] Searched `helpers/` and `dsl/shared/` before adding private DSL logic; reused, or added a lean sibling — no mode flags bolted onto an existing function.
 - [ ] Behaviour shared with another feature lives in `dsl/shared/<domain>/`, is named for the domain, imports no feature DSL, and is injected — not added to `ScenarioContext`.

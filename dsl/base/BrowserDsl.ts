@@ -81,7 +81,8 @@ export abstract class BrowserDsl extends BaseDsl {
    *
    * Returns a boolean rather than throwing because a timeout here is an OBSERVATION — "the table
    * never arrived" — which the DSL turns into a failure message that says so. `timeoutMs` has no
-   * default, so every caller states its own budget out loud; it is an upper bound, never a delay.
+   * default, so every caller states its budget out loud: `WAIT_MS` or a named exception from
+   * `helpers/waitHelpers.ts`, never a literal. It is an upper bound, never a delay.
    *
    * Playwright `locator.waitFor({state})`, Cypress `.should('exist' | 'not.exist')`, WebdriverIO
    * `waitForExist`, Selenium `presenceOfElementLocated` / `invisibilityOf`.
